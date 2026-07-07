@@ -1,0 +1,283 @@
+// PM Copilot — multi-tenant schema
+// Every tenant-scoped row carries workspaceId; all access goes through
+// lib/authz.ts membership checks. Deleting a Workspace cascades everything.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Auth.js (NextAuth v5) models
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String       @id @default(cuid())
+  name          String?
+  email         String       @unique
+  emailVerified DateTime?
+  image         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  accounts    Account[]
+  sessions    Session[]
+  memberships Membership[]
+  outputs     GeneratedOutput[]
+  usageEvents UsageEvent[]
+  auditLogs   AuditLog[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ---------------------------------------------------------------------------
+// Tenancy
+// ---------------------------------------------------------------------------
+
+enum Role {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+model Workspace {
+  id                String   @id @default(cuid())
+  name              String
+  // null = keep data forever; otherwise Documents/Outputs older than N days are purged
+  dataRetentionDays Int?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  memberships  Membership[]
+  projects     Project[]
+  documents    Document[]
+  outputs      GeneratedOutput[]
+  subscription Subscription?
+  usageEvents  UsageEvent[]
+  auditLogs    AuditLog[]
+}
+
+model Membership {
+  id          String   @id @default(cuid())
+  userId      String
+  workspaceId String
+  role        Role     @default(MEMBER)
+  createdAt   DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, workspaceId])
+  @@index([workspaceId])
+}
+
+// ---------------------------------------------------------------------------
+// Content
+// ---------------------------------------------------------------------------
+
+model Project {
+  id          String   @id @default(cuid())
+  workspaceId String
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  documents Document[]
+  outputs   GeneratedOutput[]
+
+  @@index([workspaceId])
+}
+
+enum DocumentSource {
+  PASTE
+  UPLOAD
+}
+
+model Document {
+  id          String         @id @default(cuid())
+  workspaceId String
+  projectId   String?
+  source      DocumentSource
+  filename    String?
+  // AES-256-GCM ciphertext (iv:tag:data, base64) — raw uploads are never stored
+  contentEncrypted String
+  contentHash      String
+  sizeBytes        Int
+  createdAt        DateTime @default(now())
+
+  workspace Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project   Project?          @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  outputs   GeneratedOutput[]
+
+  @@index([workspaceId])
+  @@index([workspaceId, createdAt])
+}
+
+enum OutputType {
+  PRD
+  USER_STORIES
+  ACCEPTANCE_CRITERIA
+  JIRA_TICKETS
+  SPRINT_PLAN
+  RELEASE_NOTES
+  FIGMA_PROMPT
+  QA_TEST_CASES
+  STAKEHOLDER_SUMMARY
+}
+
+enum Tone {
+  CONCISE
+  DETAILED
+  TECHNICAL
+  EXECUTIVE
+}
+
+enum OutputStatus {
+  COMPLETE
+  FAILED
+}
+
+model GeneratedOutput {
+  id          String       @id @default(cuid())
+  workspaceId String
+  projectId   String?
+  documentId  String?
+  createdById String?
+  type        OutputType
+  tone        Tone         @default(DETAILED)
+  title       String
+  // Markdown body (editable by the user after generation)
+  content     String
+  model       String
+  status      OutputStatus @default(COMPLETE)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project   Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  document  Document? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  createdBy User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId])
+  @@index([workspaceId, createdAt])
+  @@index([projectId])
+}
+
+// ---------------------------------------------------------------------------
+// Billing & usage
+// ---------------------------------------------------------------------------
+
+enum PlanTier {
+  FREE
+  PRO
+  TEAM
+}
+
+model Subscription {
+  id                   String    @id @default(cuid())
+  workspaceId          String    @unique
+  plan                 PlanTier  @default(FREE)
+  stripeCustomerId     String?   @unique
+  stripeSubscriptionId String?   @unique
+  // Raw Stripe status: active, trialing, past_due, canceled, ...
+  status               String    @default("active")
+  currentPeriodEnd     DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+enum UsageKind {
+  // Successful generation — counts against the monthly plan quota
+  GENERATION
+  // Any generation request (even failed) — drives rate limiting / abuse cooldown
+  GENERATION_ATTEMPT
+}
+
+model UsageEvent {
+  id          String    @id @default(cuid())
+  workspaceId String
+  userId      String?
+  kind        UsageKind @default(GENERATION)
+  createdAt   DateTime  @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, kind, createdAt])
+  @@index([userId, kind, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Audit
+// ---------------------------------------------------------------------------
+
+enum AuditAction {
+  LOGIN
+  FILE_UPLOAD
+  GENERATION
+  EXPORT
+  SUBSCRIPTION_CHANGE
+  WORKSPACE_DELETE
+  DATA_DELETE
+  MEMBER_INVITE
+  MEMBER_REMOVE
+  SETTINGS_CHANGE
+}
+
+model AuditLog {
+  id          String      @id @default(cuid())
+  workspaceId String
+  userId      String?
+  action      AuditAction
+  // Metadata only (ids, types, formats) — never document/transcript content
+  metadata    Json?
+  ip          String?
+  createdAt   DateTime    @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, createdAt])
+}

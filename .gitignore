@@ -1,0 +1,28 @@
+node_modules
+# Keep environment variables out of version control
+.env
+.env.local
+.env*.local
+
+# Prisma generated client
+/src/generated/prisma
+
+# Next.js
+/.next/
+/out/
+next-env.d.ts
+
+# Builds & coverage
+/build
+/coverage
+
+# Local tooling state (not for the repo)
+.neon
+.claude/settings.local.json*
+
+# Misc
+.DS_Store
+*.pem
+npm-debug.log*
+.vercel
+*.tsbuildinfo
