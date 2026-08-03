@@ -213,7 +213,7 @@ export function WorkspacePanel({
               {inviting ? "Adding…" : "Invite"}
             </button>
             <p className="w-full text-xs text-slate-400">
-              The invitee must already have signed in to PM Copilot with Google.
+              The invitee must already have signed in to PMDeck with Google.
             </p>
           </form>
         )}

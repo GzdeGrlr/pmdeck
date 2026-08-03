@@ -1,6 +1,6 @@
-# PM Copilot
+# PMDeck
 
-Turn messy meetings into production-ready product docs. PM Copilot is a multi-tenant SaaS that transforms meeting transcripts, customer feedback, and raw notes into structured product documentation: PRDs, user stories, acceptance criteria, Jira tickets, sprint plans, release notes, Figma design prompts, QA test cases, and stakeholder summaries.
+Turn messy meetings into production-ready product docs. PMDeck is a multi-tenant SaaS that transforms meeting transcripts, customer feedback, and raw notes into structured product documentation: PRDs, user stories, acceptance criteria, Jira tickets, sprint plans, release notes, Figma design prompts, QA test cases, and stakeholder summaries.
 
 ## Tech stack
 

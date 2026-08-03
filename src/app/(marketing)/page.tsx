@@ -101,7 +101,7 @@ export default function LandingPage() {
               From raw notes to a structured document
             </h2>
             <p className="mt-3 text-slate-600">
-              PM Copilot never invents decisions. It works strictly from your
+              PMDeck never invents decisions. It works strictly from your
               source material, labels its assumptions, and lists open questions
               instead of guessing — so the output is a draft you can trust and
               refine.
@@ -174,7 +174,7 @@ export default function LandingPage() {
             href="/login"
             className="mt-8 inline-block rounded-lg bg-indigo-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700"
           >
-            Try PM Copilot free
+            Try PMDeck free
           </Link>
         </div>
       </section>

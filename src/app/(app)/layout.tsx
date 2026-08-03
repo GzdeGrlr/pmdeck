@@ -23,7 +23,7 @@ export default async function AppLayout({
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <div className="flex items-center gap-6">
             <Link href="/dashboard" className="text-lg font-bold text-indigo-600">
-              PM Copilot
+              PMDeck
             </Link>
             <nav className="hidden items-center gap-4 sm:flex">
               {NAV.map((item) => (

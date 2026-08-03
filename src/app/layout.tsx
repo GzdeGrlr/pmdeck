@@ -3,11 +3,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "PM Copilot — Turn messy meetings into product docs",
-    template: "%s | PM Copilot",
+    default: "PMDeck — Turn messy meetings into product docs",
+    template: "%s | PMDeck",
   },
   description:
-    "PM Copilot helps product teams transform transcripts, feedback, and raw notes into structured product documentation.",
+    "PMDeck helps product teams transform transcripts, feedback, and raw notes into structured product documentation.",
 };
 
 export default function RootLayout({

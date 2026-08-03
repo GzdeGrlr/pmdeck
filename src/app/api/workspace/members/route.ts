@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
     if (!invitee) {
       throw new HttpError(
         404,
-        "No PM Copilot account with that email. Ask them to sign in with Google first, then invite them.",
+        "No PMDeck account with that email. Ask them to sign in with Google first, then invite them.",
       );
     }
 

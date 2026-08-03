@@ -1,6 +1,6 @@
 ---
 name: add-output-type
-description: Add a new document output type to PM Copilot (e.g. a new doc kind like "OKR draft"). Use whenever a task involves adding, renaming, or gating a generation output type — the enum, template registry, and plan gating must change together.
+description: Add a new document output type to PMDeck (e.g. a new doc kind like "OKR draft"). Use whenever a task involves adding, renaming, or gating a generation output type — the enum, template registry, and plan gating must change together.
 ---
 
 Add a new output type by touching these files **in this order**:

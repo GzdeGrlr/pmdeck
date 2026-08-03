@@ -1,6 +1,6 @@
 ---
 name: add-api-route
-description: Create or modify an API route handler in PM Copilot. Use whenever adding a new endpoint under src/app/api/ or changing auth/validation/rate-limiting in an existing one — routes must follow the repo's mandatory security pipeline.
+description: Create or modify an API route handler in PMDeck. Use whenever adding a new endpoint under src/app/api/ or changing auth/validation/rate-limiting in an existing one — routes must follow the repo's mandatory security pipeline.
 ---
 
 Every route handler in `src/app/api/**` follows this pipeline, in this exact order (see `src/app/api/generate/route.ts` as the canonical example):

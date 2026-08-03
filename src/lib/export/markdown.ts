@@ -11,5 +11,5 @@ export function slugifyFilename(title: string, extension: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
-  return `${slug || "pm-copilot-output"}.${extension}`;
+  return `${slug || "pmdeck-output"}.${extension}`;
 }

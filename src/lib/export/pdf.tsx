@@ -286,7 +286,7 @@ export async function markdownToPdfBuffer(
     <Document>
       <Page size="A4" style={styles.page}>
         <Text style={styles.meta} fixed>
-          PM Copilot · {meta.typeLabel} · {meta.createdAt.toISOString().slice(0, 10)}
+          PMDeck · {meta.typeLabel} · {meta.createdAt.toISOString().slice(0, 10)}
         </Text>
         {tokens.map((token, i) => renderBlock(token, `block-${i}`))}
         <Text

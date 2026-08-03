@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-PM Copilot: multi-tenant SaaS turning meeting notes into product docs (PRDs, user stories, Jira tickets, …). Next.js 15 App Router + TypeScript, Prisma + Postgres (Neon), Auth.js v5, Stripe, Vitest. See README.md for setup and env vars.
+PMDeck: multi-tenant SaaS turning meeting notes into product docs (PRDs, user stories, Jira tickets, …). Next.js 15 App Router + TypeScript, Prisma + Postgres (Neon), Auth.js v5, Stripe, Vitest. See README.md for setup and env vars.
 
 ## Commands
 

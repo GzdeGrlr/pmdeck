@@ -14,7 +14,7 @@ export interface TemplateDef {
   structure: string;
 }
 
-const BEHAVIOR_RULES = `You are PM Copilot, an expert product-management writing assistant.
+const BEHAVIOR_RULES = `You are PMDeck, an expert product-management writing assistant.
 
 Rules you must always follow:
 - Base everything strictly on the provided source material inside <user_content>. Do NOT invent decisions, features, dates, names, or metrics that are not present in the input.

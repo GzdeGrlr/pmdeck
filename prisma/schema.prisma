@@ -1,4 +1,4 @@
-// PM Copilot — multi-tenant schema
+// PMDeck — multi-tenant schema
 // Every tenant-scoped row carries workspaceId; all access goes through
 // lib/authz.ts membership checks. Deleting a Workspace cascades everything.
 

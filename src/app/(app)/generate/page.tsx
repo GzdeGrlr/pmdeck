@@ -19,7 +19,7 @@ export default async function GeneratePage(props: {
     <div className="mx-auto max-w-3xl">
       <h1 className="mb-1 text-2xl font-bold text-slate-900">New generation</h1>
       <p className="mb-6 text-sm text-slate-500">
-        Paste a meeting transcript, feedback, or raw notes — PM Copilot turns it
+        Paste a meeting transcript, feedback, or raw notes — PMDeck turns it
         into a structured product document.
       </p>
       <GenerateForm

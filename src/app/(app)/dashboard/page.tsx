@@ -117,7 +117,7 @@ export default async function DashboardPage() {
               Nothing generated yet
             </p>
             <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
-              Paste a meeting transcript or raw notes and PM Copilot will turn
+              Paste a meeting transcript or raw notes and PMDeck will turn
               them into a PRD, user stories, Jira tickets, and more.
             </p>
             <Link

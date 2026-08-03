@@ -15,7 +15,7 @@ export default async function LoginPage(props: {
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
       <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <Link href="/" className="mb-6 block text-center text-xl font-bold text-indigo-600">
-          PM Copilot
+          PMDeck
         </Link>
         <h1 className="mb-1 text-center text-lg font-semibold text-slate-900">
           Welcome back
