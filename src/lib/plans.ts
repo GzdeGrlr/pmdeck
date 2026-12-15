@@ -1,3 +1,4 @@
+import { DEMO } from "@/lib/demo";
 import { OutputType, PlanTier } from "@/generated/prisma/enums";
 
 export type ExportFormat = "md" | "pdf" | "csv";
@@ -29,7 +30,7 @@ export const PLANS: Record<PlanTier, PlanLimits> = {
   [PlanTier.FREE]: {
     label: "Free",
     priceMonthlyUsd: 0,
-    generationsPerMonth: 3,
+    generationsPerMonth: DEMO.perAccount,
     maxProjects: 2,
     maxMembers: 1,
     fileUploads: false,
@@ -41,7 +42,7 @@ export const PLANS: Record<PlanTier, PlanLimits> = {
   [PlanTier.PRO]: {
     label: "Pro",
     priceMonthlyUsd: 19,
-    generationsPerMonth: 300,
+    generationsPerMonth: DEMO.perAccount,
     maxProjects: 50,
     maxMembers: 1,
     fileUploads: true,
@@ -53,7 +54,7 @@ export const PLANS: Record<PlanTier, PlanLimits> = {
   [PlanTier.TEAM]: {
     label: "Team",
     priceMonthlyUsd: 49,
-    generationsPerMonth: 1000,
+    generationsPerMonth: DEMO.perAccount,
     maxProjects: Number.POSITIVE_INFINITY,
     maxMembers: 10,
     fileUploads: true,

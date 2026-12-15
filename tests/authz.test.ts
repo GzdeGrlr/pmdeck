@@ -5,7 +5,7 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     membership: {
       findUnique: vi.fn(),
-      findFirst: vi.fn(),
+      findMany: vi.fn(),
     },
   },
 }));
@@ -14,6 +14,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import {
   HttpError,
+  getDefaultWorkspace,
   effectivePlan,
   requireUser,
   requireWorkspaceMember,
@@ -95,6 +96,24 @@ describe("requireWorkspaceMember", () => {
       },
     };
   }
+
+  it("selects a joined workspace and ignores a stale preference after removal", async () => {
+    const own = membership(Role.OWNER, null);
+    const team = {
+      ...membership(Role.MEMBER, null),
+      workspaceId: "team",
+      workspace: { ...own.workspace, id: "team", subscription: subscription({ plan: PlanTier.TEAM }) },
+    };
+    const list = vi.mocked(prisma.membership.findMany);
+    list.mockResolvedValueOnce([own, team]).mockResolvedValueOnce([own]);
+    const active = await getDefaultWorkspace("u1", "team");
+    expect(list).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: "u1" } }));
+    expect(active.workspace.id).toBe("team");
+    expect(active.plan).toBe(PlanTier.TEAM);
+    const fallback = await getDefaultWorkspace("u1", "team");
+    expect(fallback.workspace.id).toBe("ws_1");
+    expect(fallback.workspaces).toHaveLength(1);
+  });
 
   it("throws 404 (not 403) for non-members so ids can't be probed", async () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

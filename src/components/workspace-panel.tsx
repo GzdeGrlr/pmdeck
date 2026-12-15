@@ -132,7 +132,7 @@ export function WorkspacePanel({
             onChange={(e) => setName(e.target.value)}
             maxLength={120}
             disabled={!canManage}
-            className="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
+            className="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
             aria-label="Workspace name"
           />
           {canManage && (
@@ -193,7 +193,7 @@ export function WorkspacePanel({
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
               placeholder="teammate@company.com"
-              className="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              className="min-w-0 flex-1 basis-48 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
               aria-label="Invite email"
             />
             <select

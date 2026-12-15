@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { GeistSans } from "geist/font/sans";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,8 +17,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="min-h-screen antialiased">{children}</body>
+    <html lang="en" className={GeistSans.variable}>
+      <body className="min-h-screen antialiased">
+        <aside className="flex items-center justify-center gap-2 bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-800">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-indigo-600" />
+          Demo mode — No real payments
+        </aside>
+        {children}
+      </body>
     </html>
   );
 }

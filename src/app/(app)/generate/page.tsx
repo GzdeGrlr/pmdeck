@@ -24,7 +24,7 @@ export default async function GeneratePage(props: {
       </p>
       <GenerateForm
         workspaceId={ctx.workspace.id}
-        plan={ctx.plan}
+        siteExhausted={ctx.siteExhausted}
         allowedTypes={ctx.limits.allowedOutputTypes}
         canUpload={ctx.limits.fileUploads}
         generationsUsed={ctx.generationsUsed}

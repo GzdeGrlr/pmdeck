@@ -4,9 +4,11 @@ import { PlanTier } from "@/generated/prisma/enums";
 let stripeClient: Stripe | null = null;
 
 export function getStripe(): Stripe {
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key || !/^(sk|rk)_test_.+$/.test(key)) {
+    throw new Error("PMDeck demo requires a Stripe test key.");
+  }
   if (!stripeClient) {
-    const key = process.env.STRIPE_SECRET_KEY;
-    if (!key) throw new Error("STRIPE_SECRET_KEY is not configured.");
     stripeClient = new Stripe(key);
   }
   return stripeClient;

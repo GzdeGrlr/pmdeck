@@ -13,18 +13,18 @@ import {
 import { OutputType, PlanTier } from "@/generated/prisma/enums";
 
 describe("plan limits", () => {
-  it("defines the spec'd generation quotas", () => {
+  it("keeps the same demo allowance after either test upgrade", () => {
     expect(PLANS.FREE.generationsPerMonth).toBe(3);
-    expect(PLANS.PRO.generationsPerMonth).toBe(300);
-    expect(PLANS.TEAM.generationsPerMonth).toBe(1000);
+    expect(PLANS.PRO.generationsPerMonth).toBe(3);
+    expect(PLANS.TEAM.generationsPerMonth).toBe(3);
   });
 
   it("enforces the monthly generation quota boundary", () => {
     expect(withinMonthlyGenerationLimit(PlanTier.FREE, 2)).toBe(true);
     expect(withinMonthlyGenerationLimit(PlanTier.FREE, 3)).toBe(false);
     expect(withinMonthlyGenerationLimit(PlanTier.FREE, 4)).toBe(false);
-    expect(withinMonthlyGenerationLimit(PlanTier.PRO, 299)).toBe(true);
-    expect(withinMonthlyGenerationLimit(PlanTier.PRO, 300)).toBe(false);
+    expect(withinMonthlyGenerationLimit(PlanTier.PRO, 2)).toBe(true);
+    expect(withinMonthlyGenerationLimit(PlanTier.PRO, 3)).toBe(false);
   });
 
   it("gates output types on the Free plan", () => {

@@ -3,9 +3,10 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import type { OutputType, PlanTier, Tone } from "@/generated/prisma/enums";
+import type { OutputType, Tone } from "@/generated/prisma/enums";
 import { MarkdownPreview } from "@/components/markdown-preview";
 import { PrivacyDisclaimer } from "@/components/privacy-disclaimer";
+import { DEMO, sourceLimitMessage } from "@/lib/demo";
 import { readSseStream } from "@/lib/sse-client";
 
 const TYPE_LABELS: Record<OutputType, string> = {
@@ -31,7 +32,7 @@ const TONE_LABELS: Record<Tone, string> = {
 
 interface Props {
   workspaceId: string;
-  plan: PlanTier;
+  siteExhausted: boolean;
   allowedTypes: OutputType[];
   canUpload: boolean;
   generationsUsed: number;
@@ -42,7 +43,7 @@ interface Props {
 
 export function GenerateForm({
   workspaceId,
-  plan,
+  siteExhausted,
   allowedTypes,
   canUpload,
   generationsUsed,
@@ -73,7 +74,8 @@ export function GenerateForm({
   const [notice, setNotice] = useState<string | null>(null);
 
   const remaining = Math.max(0, generationsLimit - generationsUsed);
-  const quotaExhausted = remaining <= 0;
+  const quotaExhausted = siteExhausted || remaining <= 0;
+  const tooLong = text.trim().length > DEMO.sourceChars;
   const hasInput = uploadedDoc !== null || text.trim().length > 0;
 
   async function handleUpload(file: File) {
@@ -143,21 +145,26 @@ export function GenerateForm({
     } catch (e) {
       setError(e instanceof Error ? e.message : "Generation failed.");
       setGenerating(false);
+      router.refresh();
     }
   }
 
   return (
     <div className="space-y-5">
       <PrivacyDisclaimer />
+      <p className="text-sm leading-relaxed text-slate-600">
+        The demo allows {generationsLimit} AI requests per account each month, including regenerations.
+        Requests count once reserved, even if the AI fails. The site also has a shared monthly limit.
+      </p>
 
       {/* Source input */}
       <div className="rounded-xl border border-slate-200 bg-white p-5">
-        <label className="mb-2 block text-sm font-medium text-slate-700">
+        <label htmlFor="source" className="mb-2 block text-sm font-medium text-slate-700">
           Source material
         </label>
         {uploadedDoc ? (
           <div className="flex items-center justify-between rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm">
-            <span className="text-indigo-900">
+            <span className="min-w-0 break-all text-indigo-900">
               📄 {uploadedDoc.filename}{" "}
               <span className="text-indigo-500">
                 ({uploadedDoc.chars.toLocaleString()} characters extracted)
@@ -172,7 +179,7 @@ export function GenerateForm({
             </button>
           </div>
         ) : (
-          <textarea
+          <textarea id="source"
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={10}
@@ -182,6 +189,11 @@ export function GenerateForm({
           />
         )}
 
+        {!uploadedDoc && (
+          <p className={`mt-1 text-xs ${tooLong ? "text-red-700" : "text-slate-500"}`}>
+            {tooLong ? sourceLimitMessage : `${text.trim().length.toLocaleString("en-US")} / ${DEMO.sourceChars.toLocaleString("en-US")} characters`}
+          </p>
+        )}
         <div className="mt-3 flex flex-wrap items-center gap-3">
           {canUpload ? (
             <>
@@ -203,7 +215,7 @@ export function GenerateForm({
               >
                 {uploading ? "Uploading…" : "Upload file (.txt, .docx, .pdf, .csv)"}
               </button>
-              <span className="text-xs text-slate-400">Max 10 MB</span>
+              <span className="text-xs text-slate-400">Max 10 MB · 12,000 characters</span>
             </>
           ) : (
             <p className="text-xs text-slate-400">
@@ -219,10 +231,10 @@ export function GenerateForm({
       {/* Options */}
       <div className="grid gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:grid-cols-3">
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-slate-700">
+          <label htmlFor="type" className="mb-1.5 block text-sm font-medium text-slate-700">
             Output type
           </label>
-          <select
+          <select id="type"
             value={type}
             onChange={(e) => setType(e.target.value as OutputType)}
             disabled={generating}
@@ -240,10 +252,10 @@ export function GenerateForm({
           </select>
         </div>
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-slate-700">
+          <label htmlFor="tone" className="mb-1.5 block text-sm font-medium text-slate-700">
             Tone
           </label>
-          <select
+          <select id="tone"
             value={tone}
             onChange={(e) => setTone(e.target.value as Tone)}
             disabled={generating}
@@ -257,10 +269,10 @@ export function GenerateForm({
           </select>
         </div>
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-slate-700">
+          <label htmlFor="project" className="mb-1.5 block text-sm font-medium text-slate-700">
             Project <span className="font-normal text-slate-400">(optional)</span>
           </label>
-          <select
+          <select id="project"
             value={projectId}
             onChange={(e) => setProjectId(e.target.value)}
             disabled={generating}
@@ -289,22 +301,14 @@ export function GenerateForm({
       )}
 
       {/* Action row */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <p className="text-xs text-slate-500">
-          {remaining} of {generationsLimit} generations left this month
-          {plan === "FREE" && (
-            <>
-              {" · "}
-              <Link href="/pricing" className="text-indigo-600 hover:underline">
-                Upgrade for more
-              </Link>
-            </>
-          )}
+          {siteExhausted ? "The site’s monthly AI limit has been reached." : `${remaining} of ${generationsLimit} AI requests left this month`}
         </p>
         <button
           type="button"
           onClick={() => void handleGenerate()}
-          disabled={generating || uploading || !hasInput || quotaExhausted}
+          disabled={generating || uploading || !hasInput || tooLong || quotaExhausted}
           className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {generating ? "Generating…" : "Generate"}
@@ -312,7 +316,8 @@ export function GenerateForm({
       </div>
       {quotaExhausted && (
         <p className="text-right text-xs text-red-500">
-          You&apos;ve reached this month&apos;s generation limit.
+          AI requests reset on the first of the month (UTC).{" "}
+          <Link href="/#example" className="text-indigo-700 underline">Explore the examples</Link>
         </p>
       )}
 

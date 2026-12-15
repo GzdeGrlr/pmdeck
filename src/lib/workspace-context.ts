@@ -1,7 +1,8 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getDefaultWorkspace } from "@/lib/authz";
-import { generationsUsedThisMonth } from "@/lib/rate-limit";
+import { getDemoUsage } from "@/lib/demo-usage";
 import { limitsFor } from "@/lib/plans";
 import { purgeExpiredLazily } from "@/lib/retention";
 
@@ -14,9 +15,10 @@ export async function getWorkspaceContext() {
   const userId = session?.user?.id;
   if (!userId) redirect("/login");
 
-  const { workspace, membership, plan } = await getDefaultWorkspace(userId);
+  const preference = (await cookies()).get("pmdeck-workspace")?.value;
+  const { workspace, membership, plan, workspaces } = await getDefaultWorkspace(userId, preference);
   await purgeExpiredLazily(workspace.id, workspace.dataRetentionDays);
-  const used = await generationsUsedThisMonth(workspace.id);
+  const { used, siteExhausted } = await getDemoUsage(userId);
   const limits = limitsFor(plan);
 
   return {
@@ -25,9 +27,11 @@ export async function getWorkspaceContext() {
     userEmail: session.user?.email ?? null,
     userImage: session.user?.image ?? null,
     workspace,
+    workspaces,
     membership,
     plan,
     limits,
     generationsUsed: used,
+    siteExhausted,
   };
 }

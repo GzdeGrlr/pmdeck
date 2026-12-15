@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { Brand } from "@/components/brand";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
@@ -5,7 +7,7 @@ import { auth, signOut } from "@/auth";
 const NAV = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/projects", label: "Projects" },
-  { href: "/generate", label: "New generation" },
+  { href: "/generate", label: "Generate" },
   { href: "/settings/billing", label: "Settings" },
 ];
 
@@ -18,14 +20,12 @@ export default async function AppLayout({
   if (!session?.user) redirect("/login");
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white">
+    <div className="app-shell min-h-screen bg-slate-50">
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <div className="flex items-center gap-6">
-            <Link href="/dashboard" className="text-lg font-bold text-indigo-600">
-              PMDeck
-            </Link>
-            <nav className="hidden items-center gap-4 sm:flex">
+            <Brand href="/dashboard" />
+            <nav className="hidden items-center gap-4 md:flex">
               {NAV.map((item) => (
                 <Link
                   key={item.href}
@@ -44,6 +44,7 @@ export default async function AppLayout({
             <form
               action={async () => {
                 "use server";
+                (await cookies()).delete("pmdeck-workspace");
                 await signOut({ redirectTo: "/" });
               }}
             >
@@ -56,7 +57,7 @@ export default async function AppLayout({
             </form>
           </div>
         </div>
-        <nav className="flex items-center gap-4 overflow-x-auto border-t border-slate-100 px-4 py-2 sm:hidden">
+        <nav className="flex items-center gap-4 overflow-x-auto border-t border-slate-100 px-4 py-2 md:hidden">
           {NAV.map((item) => (
             <Link
               key={item.href}

@@ -12,7 +12,7 @@ export class OpenAIProvider implements LLMProvider {
     if (!process.env.OPENAI_API_KEY) {
       throw new Error("OPENAI_API_KEY is not set");
     }
-    this.client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+    this.client = new OpenAI({ maxRetries: 0, apiKey: process.env.OPENAI_API_KEY });
     this.model = process.env.OPENAI_MODEL || DEFAULT_MODEL;
   }
 

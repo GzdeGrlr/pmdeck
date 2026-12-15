@@ -33,6 +33,10 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "Invalid signature." }, { status: 400 });
   }
 
+  if (event.livemode !== false) {
+    return Response.json({ error: "Only Stripe test events are accepted." }, { status: 400 });
+  }
+
   try {
     switch (event.type) {
       case "checkout.session.completed": {

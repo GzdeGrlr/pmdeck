@@ -38,9 +38,10 @@ interface Props {
   output: OutputData;
   projects: { id: string; name: string }[];
   exportFormats: ExportFormat[];
+  quotaExhausted: boolean;
 }
 
-export function OutputEditor({ output, projects, exportFormats }: Props) {
+export function OutputEditor({ output, projects, exportFormats, quotaExhausted }: Props) {
   const router = useRouter();
   const [title, setTitle] = useState(output.title);
   const [content, setContent] = useState(output.content);
@@ -127,6 +128,7 @@ export function OutputEditor({ output, projects, exportFormats }: Props) {
     } catch (e) {
       flash("err", e instanceof Error ? e.message : "Regeneration failed.");
       setRegenerating(false);
+      router.refresh();
     }
   }
 
@@ -147,7 +149,7 @@ export function OutputEditor({ output, projects, exportFormats }: Props) {
     <div className="mx-auto max-w-4xl space-y-4">
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 basis-full sm:flex-1">
           <input
             value={title}
             onChange={(e) => {
@@ -159,7 +161,7 @@ export function OutputEditor({ output, projects, exportFormats }: Props) {
           />
           <p className="mt-1 text-xs text-slate-400">
             {output.type.replaceAll("_", " ")} · {TONE_LABELS[output.tone]} tone ·{" "}
-            {output.model} · {new Date(output.createdAt).toLocaleString()}
+            {output.model} · <time dateTime={output.createdAt} suppressHydrationWarning>{new Date(output.createdAt).toLocaleString()}</time>
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -248,7 +250,7 @@ export function OutputEditor({ output, projects, exportFormats }: Props) {
           </Link>
         )}
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="flex max-w-full flex-wrap items-center gap-2 sm:ml-auto">
           <select
             value={regenTone}
             onChange={(e) => setRegenTone(e.target.value as Tone)}
@@ -264,10 +266,10 @@ export function OutputEditor({ output, projects, exportFormats }: Props) {
           </select>
           <button
             onClick={() => void regenerate()}
-            disabled={regenerating || !output.documentId}
+            disabled={regenerating || !output.documentId || quotaExhausted}
             title={
-              output.documentId
-                ? "Generate a fresh version from the original source"
+              quotaExhausted ? "Monthly AI limit reached" : output.documentId
+                ? "Use one AI request to generate a fresh version"
                 : "Original source is no longer available"
             }
             className="rounded-md border border-indigo-300 px-3 py-1.5 text-sm text-indigo-700 hover:bg-indigo-50 disabled:opacity-40"
@@ -277,6 +279,11 @@ export function OutputEditor({ output, projects, exportFormats }: Props) {
         </div>
       </div>
 
+      {output.documentId && (
+        <p className="text-xs text-slate-600">
+          {quotaExhausted ? "Monthly AI limit reached. You can still edit and copy this document." : "Regenerating uses one AI request."}
+        </p>
+      )}
       {/* Project assignment */}
       <div className="flex items-center gap-2 text-sm">
         <label className="text-slate-500">Project:</label>
@@ -286,7 +293,7 @@ export function OutputEditor({ output, projects, exportFormats }: Props) {
             setProjectId(e.target.value);
             setDirty(true);
           }}
-          className="rounded-md border border-slate-300 px-2 py-1 text-sm"
+          className="min-w-0 rounded-md border border-slate-300 px-2 py-1 text-sm"
         >
           <option value="">No project</option>
           {projects.map((p) => (

@@ -17,13 +17,13 @@ const UPGRADE_OPTIONS = [
     plan: "PRO" as const,
     label: "Pro",
     price: "$19/mo",
-    blurb: "File uploads, all output types, PDF/CSV export, 300 generations.",
+    blurb: "File uploads, all output types, and PDF/CSV export.",
   },
   {
     plan: "TEAM" as const,
     label: "Team",
     price: "$49/mo",
-    blurb: "Everything in Pro plus shared workspace, roles, audit logs, 1000 generations.",
+    blurb: "Everything in Pro plus shared workspace, roles, and audit logs.",
   },
 ];
 
@@ -80,8 +80,7 @@ export function BillingPanel({
     <div className="space-y-5">
       {checkout === "success" && (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-          Payment received — your plan will update within a few seconds once
-          Stripe confirms the subscription. Refresh if you don&apos;t see it yet.
+          Test checkout complete. No money was charged. Refresh after Stripe confirms the test subscription.
         </div>
       )}
       {checkout === "canceled" && (
@@ -124,7 +123,7 @@ export function BillingPanel({
             disabled={busy !== null}
             className="mt-4 rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
           >
-            {busy === "portal" ? "Opening…" : "Manage billing / change plan"}
+            {busy === "portal" ? "Opening…" : "Manage test subscription"}
           </button>
         )}
         {!canManageBilling && (
@@ -155,7 +154,7 @@ export function BillingPanel({
               >
                 {busy === option.plan
                   ? "Redirecting…"
-                  : `Upgrade to ${option.label}`}
+                  : `Try ${option.label} test checkout`}
               </button>
             </div>
           ))}

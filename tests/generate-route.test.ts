@@ -31,8 +31,10 @@ vi.mock("@/lib/rate-limit", () => ({
   checkGenerationRateLimit: vi.fn(),
   recordGenerationAttempt: vi.fn(),
   recordGeneration: vi.fn(),
-  generationsUsedThisMonth: vi.fn(),
+
 }));
+
+vi.mock("@/lib/demo-usage", () => ({ reserveDemoRequest: vi.fn() }));
 
 vi.mock("@/lib/crypto", () => ({
   encryptText: vi.fn((text: string) => `enc:${text}`),
@@ -58,12 +60,13 @@ vi.mock("@/lib/audit", () => ({
   clientIp: vi.fn(() => null),
 }));
 
+import { reserveDemoRequest } from "@/lib/demo-usage";
 import { POST } from "@/app/api/generate/route";
 import { requireUser, requireWorkspaceMember } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
 import {
   checkGenerationRateLimit,
-  generationsUsedThisMonth,
+
   recordGeneration,
 } from "@/lib/rate-limit";
 import { audit } from "@/lib/audit";
@@ -72,7 +75,7 @@ import { PlanTier } from "@/generated/prisma/enums";
 const mockedRequireUser = vi.mocked(requireUser);
 const mockedRequireMember = vi.mocked(requireWorkspaceMember);
 const mockedRateLimit = vi.mocked(checkGenerationRateLimit);
-const mockedUsed = vi.mocked(generationsUsedThisMonth);
+const reserve = vi.mocked(reserveDemoRequest);
 const mockedRecordGeneration = vi.mocked(recordGeneration);
 const mockedDocCreate = vi.mocked(prisma.document.create);
 const mockedOutputCreate = vi.mocked(prisma.generatedOutput.create);
@@ -105,7 +108,7 @@ beforeEach(() => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } as any);
   mockedRateLimit.mockResolvedValue({ ok: true });
-  mockedUsed.mockResolvedValue(0);
+  reserve.mockResolvedValue(undefined);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   mockedDocCreate.mockResolvedValue({ id: "doc1" } as any);
   mockedOutputCreate.mockResolvedValue({
@@ -145,14 +148,31 @@ describe("POST /api/generate", () => {
     expect(data.error).toMatch(/Free plan/i);
   });
 
-  it("blocks generation when the monthly quota is exhausted", async () => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    mockedRequireMember.mockResolvedValue({ plan: PlanTier.FREE } as any);
-    mockedUsed.mockResolvedValue(3);
+  it.each(Object.values(PlanTier))("enforces the shared demo quota on %s before storage or AI", async (plan) => {
+    mockedRequireMember.mockResolvedValue({ plan } as Awaited<ReturnType<typeof requireWorkspaceMember>>);
+    reserve.mockRejectedValueOnce(new HttpError(429, "Demo limit reached."));
     const res = await POST(request(validBody()));
-    expect(res.status).toBe(403);
-    const data = await res.json();
-    expect(data.error).toMatch(/3 generations/);
+    expect(res.status).toBe(429);
+    expect(reserve).toHaveBeenCalledWith("u1");
+    expect(mockedDocCreate).not.toHaveBeenCalled();
+    expect(mockStreamGenerate).not.toHaveBeenCalled();
+  });
+
+  it("also reserves quota for regeneration from an existing upload", async () => {
+    vi.mocked(prisma.document.findFirst).mockResolvedValueOnce({
+      contentEncrypted: "enc:Example",
+    } as NonNullable<Awaited<ReturnType<typeof prisma.document.findFirst>>>);
+    const res = await POST(request(validBody({ documentId: "doc1", text: undefined })));
+    await res.text();
+    expect(reserve).toHaveBeenCalledWith("u1");
+    expect(mockStreamGenerate).toHaveBeenCalledWith(expect.objectContaining({ maxTokens: 2048 }));
+  });
+
+  it("rejects overlong notes without reserving quota", async () => {
+    const res = await POST(request(validBody({ text: "a".repeat(12001) })));
+    expect(res.status).toBe(400);
+    expect(reserve).not.toHaveBeenCalled();
+    expect(mockStreamGenerate).not.toHaveBeenCalled();
   });
 
   it("propagates the 404 from a failed workspace membership check", async () => {

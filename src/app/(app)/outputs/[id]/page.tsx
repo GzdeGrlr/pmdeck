@@ -39,6 +39,7 @@ export default async function OutputPage(props: {
         createdAt: output.createdAt.toISOString(),
       }}
       projects={projects}
+      quotaExhausted={ctx.siteExhausted || ctx.generationsUsed >= ctx.limits.generationsPerMonth}
       exportFormats={ctx.limits.exportFormats}
     />
   );

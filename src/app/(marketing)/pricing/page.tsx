@@ -1,3 +1,5 @@
+import { DEMO } from "@/lib/demo";
+import { auth } from "@/auth";
 import Link from "next/link";
 
 export const metadata = { title: "Pricing" };
@@ -11,7 +13,6 @@ const TIERS = [
     cta: "Start free",
     highlight: false,
     features: [
-      "3 AI generations per month",
       "PRD, user stories, acceptance criteria, stakeholder summary",
       "Paste text input",
       "2 projects",
@@ -24,10 +25,9 @@ const TIERS = [
     price: "$19",
     period: "per month",
     blurb: "For individual PMs shipping every sprint.",
-    cta: "Upgrade to Pro",
+    cta: "Try Pro checkout",
     highlight: true,
     features: [
-      "300 AI generations per month",
       "All 9 output types (Jira, sprint plans, QA, release notes, Figma prompts)",
       "File uploads (.txt, .docx, .pdf, .csv)",
       "50 projects",
@@ -40,43 +40,43 @@ const TIERS = [
     price: "$49",
     period: "per month",
     blurb: "For product teams working in one workspace.",
-    cta: "Upgrade to Team",
+    cta: "Try Team checkout",
     highlight: false,
     features: [
-      "1,000 AI generations per month",
       "Everything in Pro",
       "Shared workspace with up to 10 members",
       "Owner / Admin / Member roles",
-      "Audit log",
-      "Custom templates (coming soon)",
+      "Unlimited projects",
+      "Workspace audit log",
     ],
   },
 ];
 
-export default function PricingPage() {
+export default async function PricingPage() {
+  const session = await auth();
   return (
     <div className="mx-auto max-w-6xl px-4 py-16">
-      <h1 className="text-center text-3xl font-bold text-slate-900">
-        Simple, usage-honest pricing
+      <h1 className="text-center text-4xl font-bold tracking-tight sm:text-5xl text-slate-900">
+        Explore the demo plans
       </h1>
       <p className="mx-auto mt-2 max-w-xl text-center text-slate-600">
-        Start free. Upgrade when your team needs more generations, uploads, and
-        exports. Change or cancel anytime from the billing portal.
+        Try Stripe test checkout to explore paid features. All plans share the
+        same limit of {DEMO.perAccount} AI requests per account each month, subject to the site’s monthly cap.
       </p>
 
       <div className="mt-12 grid gap-6 lg:grid-cols-3">
         {TIERS.map((tier) => (
           <div
             key={tier.name}
-            className={`flex flex-col rounded-2xl border p-6 ${
+            className={`relative flex flex-col rounded-2xl border bg-white p-7 ${
               tier.highlight
                 ? "border-indigo-300 shadow-lg shadow-indigo-100 ring-1 ring-indigo-200"
                 : "border-slate-200"
             }`}
           >
             {tier.highlight && (
-              <p className="mb-2 w-fit rounded-full bg-indigo-100 px-3 py-0.5 text-xs font-semibold text-indigo-700">
-                Most popular
+              <p className="absolute -top-3 left-6 w-fit rounded-full bg-indigo-100 px-3 py-0.5 text-xs font-semibold text-indigo-700">
+                All templates
               </p>
             )}
             <h2 className="text-lg font-bold text-slate-900">{tier.name}</h2>
@@ -85,7 +85,7 @@ export default function PricingPage() {
               <span className="text-4xl font-bold text-slate-900">
                 {tier.price}
               </span>{" "}
-              <span className="text-sm text-slate-400">{tier.period}</span>
+              <span className="text-sm text-slate-500">{tier.period}</span>
             </p>
             <ul className="mt-6 flex-1 space-y-2.5">
               {tier.features.map((feature) => (
@@ -96,22 +96,21 @@ export default function PricingPage() {
               ))}
             </ul>
             <Link
-              href="/login"
+              href={session?.user ? (tier.name === "Free" ? "/dashboard" : "/settings/billing") : "/login"}
               className={`mt-8 rounded-lg px-4 py-2.5 text-center text-sm font-semibold transition ${
                 tier.highlight
                   ? "bg-indigo-600 text-white hover:bg-indigo-700"
                   : "border border-slate-300 text-slate-700 hover:bg-slate-50"
               }`}
             >
-              {tier.cta}
+              {session?.user ? (tier.name === "Free" ? "Go to dashboard" : "View demo billing") : tier.cta}
             </Link>
           </div>
         ))}
       </div>
 
-      <p className="mt-10 text-center text-xs text-slate-400">
-        Sign in first — upgrades are handled securely through Stripe from your
-        billing settings. Prices in USD.
+      <p className="mt-10 text-center text-xs text-slate-500">
+        Sample prices in USD. Use Stripe test cards only. Never enter real payment details.
       </p>
     </div>
   );

@@ -281,3 +281,10 @@ model AuditLog {
 
   @@index([workspaceId, createdAt])
 }
+
+// Portfolio quota survives workspace removal. Keys contain a UTC month and
+// either "site" or a digest of an account id, never document content.
+model DemoUsage {
+  id       String @id
+  requests Int
+}

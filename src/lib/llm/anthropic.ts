@@ -12,7 +12,7 @@ export class AnthropicProvider implements LLMProvider {
     if (!process.env.ANTHROPIC_API_KEY) {
       throw new Error("ANTHROPIC_API_KEY is not set");
     }
-    this.client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+    this.client = new Anthropic({ maxRetries: 0, apiKey: process.env.ANTHROPIC_API_KEY });
     this.model = process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
   }
 

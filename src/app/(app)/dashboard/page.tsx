@@ -1,3 +1,6 @@
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { requireUser, requireWorkspaceMember } from "@/lib/authz";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getWorkspaceContext } from "@/lib/workspace-context";
@@ -15,6 +18,20 @@ const TYPE_LABELS: Record<string, string> = {
   QA_TEST_CASES: "QA test cases",
   STAKEHOLDER_SUMMARY: "Stakeholder summary",
 };
+
+async function switchWorkspace(form: FormData) {
+  "use server";
+  const { userId } = await requireUser();
+  const id = form.get("workspace");
+  if (typeof id !== "string" || !id) return;
+  await requireWorkspaceMember(userId, id);
+  (await cookies()).set("pmdeck-workspace", id, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+  });
+  redirect("/dashboard");
+}
 
 export default async function DashboardPage() {
   const ctx = await getWorkspaceContext();
@@ -57,19 +74,38 @@ export default async function DashboardPage() {
         </div>
         <Link
           href="/generate"
-          className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
+          className="primary-action px-5 py-2.5 text-sm"
         >
-          New generation
+          + New document
         </Link>
       </div>
+
+      {ctx.workspaces.length > 1 && (
+        <form action={switchWorkspace} className="flex items-center gap-2 text-sm">
+          <select
+            aria-label="Workspace"
+            className="min-w-0 max-w-xs rounded-lg border border-slate-200 bg-white px-3 py-2"
+            name="workspace"
+            defaultValue={ctx.workspace.id}
+            key={ctx.workspace.id}
+          >
+            {ctx.workspaces.map(({ id, name }) => (
+              <option key={id} value={id}>{name}</option>
+            ))}
+          </select>
+          <button type="submit" className="rounded-lg border border-indigo-200 bg-white px-3 py-2 font-medium text-indigo-700 hover:bg-indigo-50">
+            Switch workspace
+          </button>
+        </form>
+      )}
 
       {/* Stats */}
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-sm text-slate-500">Generations this month</p>
+          <p className="text-sm text-slate-500">Your AI requests this month</p>
           <p className="mt-1 text-2xl font-bold text-slate-900">
             {used}
-            <span className="text-base font-normal text-slate-400">
+            <span className="text-base font-normal text-slate-500">
               {" "}
               / {limit}
             </span>
@@ -82,11 +118,11 @@ export default async function DashboardPage() {
               style={{ width: `${pct}%` }}
             />
           </div>
-          {pct >= 80 && ctx.plan === "FREE" && (
+          {(pct >= 100 || ctx.siteExhausted) && (
             <p className="mt-2 text-xs text-slate-500">
-              Running low —{" "}
-              <Link href="/pricing" className="text-indigo-600 hover:underline">
-                upgrade for more
+              {ctx.siteExhausted ? "Site limit reached." : "Monthly limit reached."}{" "}
+              <Link href="/#example" className="text-indigo-600 hover:underline">
+                Try the examples
               </Link>
             </p>
           )}
@@ -102,7 +138,7 @@ export default async function DashboardPage() {
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <p className="text-sm text-slate-500">Documents generated</p>
           <p className="mt-1 text-2xl font-bold text-slate-900">{outputCount}</p>
-          <p className="mt-3 text-xs text-slate-400">All time in this workspace</p>
+          <p className="mt-3 text-xs text-slate-500">All time in this workspace</p>
         </div>
       </div>
 
@@ -139,7 +175,7 @@ export default async function DashboardPage() {
                   <p className="truncate font-medium text-slate-800">
                     {output.title}
                   </p>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-500">
                     {TYPE_LABELS[output.type] ?? output.type}
                     {output.project ? ` · ${output.project.name}` : ""} ·{" "}
                     {output.createdAt.toLocaleString()}

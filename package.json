@@ -21,6 +21,7 @@
     "@prisma/client": "^7.8.0",
     "@react-pdf/renderer": "^4.5.1",
     "dompurify": "^3.4.11",
+    "geist": "^1.10.0",
     "mammoth": "^1.12.0",
     "marked": "^18.0.5",
     "next": "^15.5.20",

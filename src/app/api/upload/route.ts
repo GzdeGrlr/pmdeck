@@ -3,6 +3,7 @@ import { requireUser, requireWorkspaceMember, HttpError } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
 import { canUploadFiles } from "@/lib/plans";
 import { extractText, extensionOf, MAX_UPLOAD_BYTES } from "@/lib/files/parse";
+import { DEMO, sourceLimitMessage } from "@/lib/demo";
 import { sanitizeUserContent } from "@/lib/sanitize";
 import { encryptText, sha256 } from "@/lib/crypto";
 import { audit, clientIp } from "@/lib/audit";
@@ -51,6 +52,7 @@ export async function POST(req: NextRequest) {
     const buffer = Buffer.from(await file.arrayBuffer());
     const rawText = await extractText(file.name, buffer);
     const { text } = sanitizeUserContent(rawText);
+    if (text.length > DEMO.sourceChars) throw new HttpError(400, sourceLimitMessage);
     if (!text.trim()) {
       throw new HttpError(400, "No readable text could be extracted from this file.");
     }

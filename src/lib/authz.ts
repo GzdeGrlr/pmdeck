@@ -74,16 +74,22 @@ export function effectivePlan(subscription: Subscription | null): PlanTier {
   return alive ? subscription.plan : PlanTier.FREE;
 }
 
-/** The user's primary (oldest) workspace — where new work lands by default. */
-export async function getDefaultWorkspace(userId: string) {
-  const membership = await prisma.membership.findFirst({
+/** Only select from current memberships. A stale preference falls back to the oldest. */
+export async function getDefaultWorkspace(userId: string, preferredId?: string) {
+  const memberships = await prisma.membership.findMany({
     where: { userId },
     orderBy: { createdAt: "asc" },
     include: { workspace: { include: { subscription: true } } },
   });
+  const membership = memberships.find((m) => m.workspaceId === preferredId) ?? memberships[0];
   if (!membership) {
     throw new HttpError(404, "No workspace found for this account.");
   }
   const { subscription, ...workspace } = membership.workspace;
-  return { membership, workspace, plan: effectivePlan(subscription) };
+  return {
+    membership,
+    workspace,
+    plan: effectivePlan(subscription),
+    workspaces: memberships.map(({ workspace: { id, name } }) => ({ id, name })),
+  };
 }

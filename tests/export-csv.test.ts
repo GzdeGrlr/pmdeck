@@ -3,6 +3,10 @@ import { csvEscape, outputToCsv, toCsv } from "@/lib/export/csv";
 import { OutputType } from "@/generated/prisma/enums";
 
 describe("csvEscape", () => {
+  it("keeps a formula-like value as plain text", () => {
+    expect(csvEscape("=1+2")).toBe("'=1+2");
+  });
+
   it("passes plain values through", () => {
     expect(csvEscape("hello")).toBe("hello");
   });
@@ -121,3 +125,11 @@ describe("outputToCsv — unsupported types", () => {
     expect(() => outputToCsv(OutputType.PRD, "# PRD")).toThrow();
   });
 });
+
+it.each([OutputType.USER_STORIES, OutputType.QA_TEST_CASES, OutputType.JIRA_TICKETS])(
+  "keeps manually edited %s content when template markers are gone",
+  (type) => {
+    const csv = outputToCsv(type, "# Saved searches\n\n## Filters\n\nSave the active filters.");
+    expect(csv).toContain("Save the active filters.");
+  },
+);

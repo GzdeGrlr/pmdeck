@@ -92,3 +92,89 @@ body {
 .md-preview input[type="checkbox"] {
   margin-right: 0.4rem;
 }
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+@theme {
+  --color-slate-900: #17182e;
+  --color-indigo-600: #6044ed;
+  --color-indigo-700: #4c30ce;
+  --color-slate-500: #626881;
+}
+
+body { font-family: var(--font-geist-sans), system-ui, sans-serif; }
+button:enabled { cursor: pointer; }
+:focus-visible { outline: 3px solid #8d7aff; outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+.primary-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  color: white;
+  font-weight: 600;
+  border-radius: .72rem;
+  background: linear-gradient(175deg, #7657ff, #5736df);
+  box-shadow: inset 0 1px 2px #ffffff52, inset 0 0 0 1px #5839ca77, 0 3px 6px #4024991a, 0 6px 18px #6540de26;
+  transition: filter .18s;
+}
+.primary-action:hover { filter: brightness(.92); }
+.hero-wash {
+  background:
+    radial-gradient(ellipse 55% 45% at 50% 5%, white, transparent),
+    radial-gradient(ellipse 80% 50% at 70% 58%, #e7e3ff 0%, transparent 95%),
+    linear-gradient(160deg, #fdfcff, #f1f3ff 55%, #fafaff);
+}
+.hero-title {
+  margin-top: 1.4rem;
+  font-weight: 700;
+  font-size: clamp(1.78rem, 8.65vw, 4.85rem);
+  letter-spacing: -.054em;
+  line-height: 1.055;
+  color: var(--color-slate-900);
+}
+.hero-title span {
+  color: transparent;
+  background: linear-gradient(110deg,#5238e6,#8652f1);
+  background-clip: text;
+}
+.hero-art {
+  display: none;
+  position: absolute;
+  width: 17%;
+  pointer-events: none;
+}
+.paper-shadow { filter: drop-shadow(2px 8px 7px #45319720); }
+@media (min-width: 1024px) {
+  .hero-art { display: block; }
+  .hero-title { font-size: clamp(4rem, 6.1vw, 4.85rem); }
+  .notes { left: 0; top: 31%; }
+  .brief { right: 0; top: 28%; }
+}
+.demo-frame {
+  margin-inline: auto;
+  max-width: 1020px;
+  scroll-margin-top: 104px;
+  border-radius: 25px;
+  border: 1px solid #dcd9fa;
+  padding: 8px;
+  background: #ffffff88;
+  box-shadow: 0 22px 55px -15px #47399728, 0 4px 10px #5c50b50b;
+}
+.app-shell {
+  background: linear-gradient(#f1efff, transparent 340px), #f8f9fc;
+}
+.app-shell h1:not(.md-preview h1) { letter-spacing: -.04em; font-size: 1.8rem; overflow-wrap: anywhere; }
+.app-shell main .rounded-xl.bg-white {
+  border-radius: 1rem;
+  box-shadow: 0 3px 9px #2e295008;
+}
+.app-shell main .bg-indigo-600:not(:disabled) {
+  box-shadow: 0 3px 8px #4721ad22;
+}
+.md-preview { overflow-x: auto; overflow-wrap: anywhere; }

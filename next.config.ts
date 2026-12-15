@@ -12,6 +12,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  devIndicators: false,
   serverExternalPackages: ["@react-pdf/renderer", "pdf-parse"],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

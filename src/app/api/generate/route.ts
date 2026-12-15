@@ -2,14 +2,11 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { requireUser, requireWorkspaceMember, HttpError } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
-import {
-  canUseOutputType,
-  limitsFor,
-  withinMonthlyGenerationLimit,
-} from "@/lib/plans";
+import { canUseOutputType, limitsFor } from "@/lib/plans";
+import { DEMO, sourceLimitMessage } from "@/lib/demo";
+import { reserveDemoRequest } from "@/lib/demo-usage";
 import {
   checkGenerationRateLimit,
-  generationsUsedThisMonth,
   recordGeneration,
   recordGenerationAttempt,
 } from "@/lib/rate-limit";
@@ -77,13 +74,6 @@ export async function POST(req: NextRequest) {
         `${TEMPLATES[body.type].label} generation isn't available on the ${limitsFor(plan).label} plan. Upgrade to unlock it.`,
       );
     }
-    const used = await generationsUsedThisMonth(body.workspaceId);
-    if (!withinMonthlyGenerationLimit(plan, used)) {
-      throw new HttpError(
-        403,
-        `You've used all ${limitsFor(plan).generationsPerMonth} generations included in the ${limitsFor(plan).label} plan this month. Upgrade for more.`,
-      );
-    }
 
     // --- Resolve project (must belong to this workspace) ---
     let projectId: string | null = null;
@@ -98,31 +88,30 @@ export async function POST(req: NextRequest) {
     }
 
     // --- Resolve source content ---
-    let documentId: string;
-    let sanitizedText: string;
-    let truncated = false;
-    if (body.documentId) {
+    let documentId = body.documentId;
+    let source = body.text;
+    if (documentId) {
       const doc = await prisma.document.findFirst({
-        where: { id: body.documentId, workspaceId: body.workspaceId },
+        where: { id: documentId, workspaceId: body.workspaceId },
       });
       if (!doc) throw new HttpError(404, "Document not found.");
-      documentId = doc.id;
-      const result = sanitizeUserContent(decryptText(doc.contentEncrypted));
-      sanitizedText = result.text;
-      truncated = result.truncated;
-    } else {
-      const result = sanitizeUserContent(body.text!);
-      if (!result.text) throw new HttpError(400, "The pasted text is empty.");
-      sanitizedText = result.text;
-      truncated = result.truncated;
+      source = decryptText(doc.contentEncrypted);
+    }
+    const { text: sanitizedText } = sanitizeUserContent(source ?? "");
+    if (!sanitizedText) throw new HttpError(400, "The source text is empty.");
+    if (sanitizedText.length > DEMO.sourceChars) throw new HttpError(400, sourceLimitMessage);
+
+    const provider = getLLMProvider();
+    await reserveDemoRequest(userId);
+    if (!documentId) {
       const doc = await prisma.document.create({
         data: {
           workspaceId: body.workspaceId,
           projectId,
           source: DocumentSource.PASTE,
-          contentEncrypted: encryptText(result.text),
-          contentHash: sha256(result.text),
-          sizeBytes: Buffer.byteLength(result.text, "utf8"),
+          contentEncrypted: encryptText(sanitizedText),
+          contentHash: sha256(sanitizedText),
+          sizeBytes: Buffer.byteLength(sanitizedText, "utf8"),
         },
       });
       documentId = doc.id;
@@ -136,7 +125,6 @@ export async function POST(req: NextRequest) {
       extraInstruction: body.extraInstruction ?? null,
     });
 
-    const provider = getLLMProvider();
     const ip = clientIp(req.headers);
 
     // --- Stream generation as SSE ---
@@ -144,14 +132,9 @@ export async function POST(req: NextRequest) {
       async start(controller) {
         let content = "";
         try {
-          if (truncated) {
-            controller.enqueue(
-              encoder.encode(
-                sse({ notice: "Input was very long and has been truncated." }),
-              ),
-            );
-          }
-          for await (const delta of provider.streamGenerate({ system, prompt })) {
+          for await (const delta of provider.streamGenerate({
+            system, prompt, maxTokens: DEMO.maxTokens,
+          })) {
             content += delta;
             controller.enqueue(encoder.encode(sse({ delta })));
           }

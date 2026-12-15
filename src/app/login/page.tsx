@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
+import { Brand } from "@/components/brand";
 import { auth, signIn } from "@/auth";
 
 export const metadata = { title: "Sign in" };
@@ -12,16 +12,14 @@ export default async function LoginPage(props: {
   const { callbackUrl } = await props.searchParams;
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <Link href="/" className="mb-6 block text-center text-xl font-bold text-indigo-600">
-          PMDeck
-        </Link>
+    <main className="flex min-h-screen items-center justify-center hero-wash px-4">
+      <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 shadow-xl shadow-indigo-100/60">
+        <div className="mb-7 text-center"><Brand /></div>
         <h1 className="mb-1 text-center text-lg font-semibold text-slate-900">
-          Welcome back
+          Sign in to PMDeck
         </h1>
         <p className="mb-6 text-center text-sm text-slate-500">
-          Sign in to turn messy meetings into product docs.
+          Use your Google account to continue.
         </p>
         <form
           action={async () => {
@@ -54,7 +52,7 @@ export default async function LoginPage(props: {
             Continue with Google
           </button>
         </form>
-        <p className="mt-6 text-center text-xs text-slate-400">
+        <p className="mt-6 text-center text-xs text-slate-500">
           By signing in you agree not to upload highly sensitive personal,
           legal, medical, or confidential company data without permission.
         </p>

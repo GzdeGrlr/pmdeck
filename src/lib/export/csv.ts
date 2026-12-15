@@ -15,6 +15,8 @@ export const CSV_EXPORTABLE_TYPES: OutputType[] = [
 ];
 
 export function csvEscape(value: string): string {
+  // Keep edited content as text when opened in a spreadsheet.
+  if (/^[=+@\-\t\r]/.test(value)) value = "'" + value;
   if (/[",\n\r]/.test(value)) {
     return `"${value.replace(/"/g, '""')}"`;
   }
@@ -70,6 +72,9 @@ function jiraTicketsToRows(markdown: string): string[][] {
   for (const ticket of tickets) {
     const title = ticket.match(/^##\s+(.+)$/m)?.[1]?.trim() ?? "";
     const fields = parseBoldFields(ticket);
+    if (!JIRA_COLUMNS.some(([key]) => fields[key])) {
+      fields.context = ticket.split(/^##\s+.+$/m).slice(1).join("\n").trim();
+    }
     rows.push(
       JIRA_COLUMNS.map(([key]) => (key === "title" ? title : fields[key] ?? "")),
     );
@@ -126,14 +131,26 @@ function userStoriesToRows(markdown: string): string[][] {
 }
 
 export function outputToCsv(type: OutputType, markdown: string): string {
+  let rows: string[][];
   switch (type) {
     case OutputType.JIRA_TICKETS:
-      return toCsv(jiraTicketsToRows(markdown));
+      rows = jiraTicketsToRows(markdown);
+      break;
     case OutputType.QA_TEST_CASES:
-      return toCsv(qaTestCasesToRows(markdown));
+      rows = qaTestCasesToRows(markdown);
+      break;
     case OutputType.USER_STORIES:
-      return toCsv(userStoriesToRows(markdown));
+      rows = userStoriesToRows(markdown);
+      break;
     default:
       throw new Error(`CSV export is not supported for ${type}.`);
   }
+  // Manual edits can remove the markers used to identify individual rows.
+  // Keep the original draft instead of silently downloading only headers.
+  if (rows.length === 1 && markdown.trim()) {
+    const row = rows[0].map(() => "");
+    row[type === OutputType.JIRA_TICKETS ? 0 : 2] = markdown;
+    rows.push(row);
+  }
+  return toCsv(rows);
 }
